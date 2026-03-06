@@ -1,0 +1,37 @@
+[model]
+c = 1
+k = 1.0
+delta = 100.0
+eta_bar = 0.0
+J = 50.0
+a = 200.0
+
+[input]
+type = "rectangular"
+amplitude = 300.0
+arrival_time_ms = 500.0
+width_ms = 1
+
+[simulation]
+t_end_ms = 1000.0
+dt_save_ms = 0.01
+warmup_ms = 1000.0
+
+[solver]
+algorithm = "Tsit5"
+abstol = 1e-8
+reltol = 1e-6
+
+[initial_conditions]
+phi0 = 10.5
+v0 = -3.0
+s0 = 0.0
+z0 = 0.0
+
+[output]
+plots_dir = "plots"
+results_dir = "results"
+
+[plot]
+pre_pulse_ms = 50.0
+post_pulse_ms = 400.0

@@ -1,0 +1,3 @@
+.DS_Store
+plots/*.png
+results/*_params.txt

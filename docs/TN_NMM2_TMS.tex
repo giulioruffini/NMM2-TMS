@@ -1,0 +1,107 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{geometry}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\geometry{margin=1in}
+
+\title{Technical Note: NMM2-TMS Julia Simulation}
+\author{Giulio}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section{Purpose}
+This technical note documents the equations, simulation logic, and usage of the Julia codebase for simulating the NMM2 neural mass model under a TMS current pulse.
+
+Model context and parameter ranges follow:
+\begin{itemize}[leftmargin=1.5em]
+    \item \href{https://www.biorxiv.org/content/10.1101/2021.09.01.458563v7.full.pdf}{G. Deco et al., bioRxiv 2021.09.01.458563v7}
+\end{itemize}
+
+\section{Model Equations}
+The implemented NMM2 ODE system is
+\begin{align}
+\dot{\phi} &= \frac{k}{c}\left(\frac{\Delta}{\pi c} + 2\phi v\right), \\
+\dot{v} &= \frac{k}{c}v^2 - \frac{\pi^2 c}{k}\phi^2 + \frac{1}{c}\left(\bar{\eta} + Js + I(t)\right), \\
+\dot{s} &= z, \\
+\dot{z} &= a^2\phi - 2az - a^2s.
+\end{align}
+
+The stimulation input is currently a monophasic rectangular pulse:
+\begin{equation}
+I(t)=
+\begin{cases}
+A, & t_0 \le t < t_0 + w,\\
+0, & \text{otherwise},
+\end{cases}
+\end{equation}
+where \(A\) is amplitude, \(t_0\) the arrival time, and \(w\) the pulse width.
+
+\section{Simulation Logic}
+\subsection{Architecture}
+The code is organized as:
+\begin{itemize}[leftmargin=1.5em]
+    \item \texttt{src/input.jl}: pulse definitions and input dispatch.
+    \item \texttt{src/model.jl}: NMM2 right-hand side.
+    \item \texttt{src/simulate.jl}: solver setup and execution.
+    \item \texttt{src/plotting.jl}: output plot generation.
+    \item \texttt{src/io.jl}: timestamping and parameter dumps.
+    \item \texttt{run.jl}: top-level entrypoint.
+\end{itemize}
+
+\subsection{Numerical details}
+\begin{itemize}[leftmargin=1.5em]
+    \item Solver: \texttt{Tsit5()} (configurable via solver section).
+    \item Pulse discontinuities are handled via \texttt{tstops} at \(t_0\) and \(t_0 + w\).
+    \item Optional warm-up phase (\texttt{warmup\_ms}) runs with zero stimulation to reduce initial-condition transients.
+\end{itemize}
+
+\subsection{Why \(v\) can respond ``instantaneously''}
+Because \(I(t)\) enters \(\dot v\) directly, a step pulse changes the slope of \(v\) immediately at onset. In contrast, \(\phi\) is coupled indirectly and often appears smoother/slower.
+
+\section{Configuration}
+Main config file: \texttt{config/default\_config.toml}
+
+Key sections:
+\begin{itemize}[leftmargin=1.5em]
+    \item \texttt{[model]}: \(c, k, \Delta, \bar{\eta}, J, a\)
+    \item \texttt{[input]}: pulse \texttt{type}, \texttt{amplitude}, \texttt{arrival\_time\_ms}, \texttt{width\_ms}
+    \item \texttt{[simulation]}: \texttt{t\_end\_ms}, \texttt{dt\_save\_ms}, \texttt{warmup\_ms}
+    \item \texttt{[solver]}: \texttt{algorithm}, \texttt{abstol}, \texttt{reltol}
+    \item \texttt{[initial\_conditions]}: \texttt{phi0}, \texttt{v0}, \texttt{s0}, \texttt{z0}
+    \item \texttt{[plot]}: \texttt{pre\_pulse\_ms}, \texttt{post\_pulse\_ms}
+    \item \texttt{[output]}: output directories
+\end{itemize}
+
+\section{How to Run}
+From project root:
+\begin{verbatim}
+julia --project=. run.jl
+\end{verbatim}
+
+Custom config:
+\begin{verbatim}
+NMM2_CONFIG=/absolute/path/to/config.toml julia --project=. run.jl
+\end{verbatim}
+
+\section{Outputs}
+Each run saves:
+\begin{itemize}[leftmargin=1.5em]
+    \item Plot: \texttt{plots/<timestamp>\_v\_phi.png}
+    \item Parameter snapshot: \texttt{results/<timestamp>\_params.txt}
+\end{itemize}
+
+The plot is pulse-centered by default and displays:
+\begin{itemize}[leftmargin=1.5em]
+    \item Top panel: \(v\) with \(I(t)\) overlaid on a right-hand axis.
+    \item Bottom panel: \(\phi\).
+\end{itemize}
+
+\section{Roadmap}
+Input and model are intentionally separated so future pulse types (biphasic/triphasic) can be added in \texttt{src/input.jl} without rewriting core model equations.
+
+\end{document}
