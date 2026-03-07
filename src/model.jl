@@ -1,3 +1,10 @@
+"""
+    nmm2_rhs!(du, u, p, t)
+
+Right-hand side of the NMM2 ODE system.
+State vector is `u = [phi, v, s, z]`.
+External stimulation enters directly as `I(t)` in `dv/dt`.
+"""
 function nmm2_rhs!(du, u, p, t)
     model_params = p.model
     input_params = p.input

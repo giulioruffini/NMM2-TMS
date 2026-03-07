@@ -166,6 +166,14 @@ If you observe dynamics before pulse arrival, increase `simulation.warmup_ms` so
 NMM2_CONFIG=/absolute/path/to/my_config.toml julia --project=. run.jl
 ```
 
+## Testing
+
+Run the test suite from project root:
+
+```bash
+julia --project=. test/runtests.jl
+```
+
 ## Outputs
 
 - Plot file (PNG): two stacked panels

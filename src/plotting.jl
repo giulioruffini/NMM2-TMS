@@ -1,3 +1,10 @@
+"""
+    save_response_plot(sol, config, output_path) -> output_path
+
+Save a two-panel pulse-centered figure:
+1) `v` with `I(t)` on a right-hand axis
+2) `phi`
+"""
 function save_response_plot(sol, config::Dict{String,Any}, output_path::AbstractString)
     t_ms = 1e3 .* sol.t
     phi = sol[1, :]
@@ -11,6 +18,7 @@ function save_response_plot(sol, config::Dict{String,Any}, output_path::Abstract
     pre_pulse_ms = haskey(plot_cfg, "pre_pulse_ms") ? Float64(plot_cfg["pre_pulse_ms"]) : 50.0
     post_pulse_ms = haskey(plot_cfg, "post_pulse_ms") ? Float64(plot_cfg["post_pulse_ms"]) : 200.0
 
+    # Pulse-centered axis improves visibility of short stimulation effects.
     t_rel_ms = t_ms .- arrival_time_ms
     I = [((tt >= 0.0) && (tt < width_ms)) ? amplitude : 0.0 for tt in t_rel_ms]
     idx = findall(tt -> (tt >= -pre_pulse_ms) && (tt <= post_pulse_ms), t_rel_ms)

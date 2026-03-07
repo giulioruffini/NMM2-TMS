@@ -1,7 +1,17 @@
+"""
+    load_config(path) -> Dict{String,Any}
+
+Parse a TOML configuration file from disk.
+"""
 function load_config(path::AbstractString)
     return TOML.parsefile(path)
 end
 
+"""
+    select_solver(name)
+
+Return the DifferentialEquations solver object configured by name.
+"""
 function select_solver(name::AbstractString)
     if name == "Tsit5"
         return Tsit5()
@@ -9,6 +19,13 @@ function select_solver(name::AbstractString)
     error("Unsupported solver algorithm: " * name)
 end
 
+"""
+    run_simulation(config) -> NamedTuple
+
+Build and solve the NMM2 ODE problem from a config dictionary.
+Supports an optional zero-input warm-up phase to remove transients and
+enforces `tstops` at pulse onset/offset to resolve pulse discontinuities.
+"""
 function run_simulation(config::Dict{String,Any})
     model_cfg = config["model"]
     input_cfg = config["input"]
@@ -69,6 +86,7 @@ function run_simulation(config::Dict{String,Any})
     end
 
     prob = ODEProblem(nmm2_rhs!, u0_main, (0.0, t_end_s), p)
+    # Force integration steps at pulse edges to capture the rectangular jump.
     tstop_candidates = [input_params.t0_s, input_params.t0_s + input_params.width_s]
     tstops = sort([t for t in tstop_candidates if t > 0.0 && t < t_end_s])
     sol = solve(

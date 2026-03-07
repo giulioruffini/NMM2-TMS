@@ -13,6 +13,12 @@ include("plotting.jl")
 
 export load_config, run_from_config
 
+"""
+    run_from_config(config_path) -> (plot_path, params_path)
+
+Load a TOML config, run the NMM2 simulation, save a response plot and a
+parameter snapshot, and return both output paths.
+"""
 function run_from_config(config_path::AbstractString)
     config = load_config(config_path)
     sim = run_simulation(config)
